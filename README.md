@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="kumaflow_brain/icon.svg" width="128" alt="KumaFlow Brain" />
+<img src="kumaflow_brain/icon.svg?v=2" width="128" alt="KumaFlow Brain" />
 
 # 🐻‍❄️ KumaFlow Brain · Music Assistant
 
