@@ -51,9 +51,15 @@ graph LR
 
 Brain stores `external_id` (the track id in Navidrome/Jellyfin). The plugin resolves it with `mass.music.get_library_item_by_prov_id()` to a real MA library item and returns its `uri`. Streaming, covers and playback stay in MA, and **the Navidrome password never leaves Brain**.
 
+## ✅ Requirements
+
+- **A running KumaFlow Brain 0.5.10+** with an analyzed library: the address is reachable from the Music Assistant container (`http://<brain-host>:8000`), plus an API token (`BRAIN_API_TOKEN` or a `wave`-scoped token from Settings → API tokens) and the `user_id`.
+- **A music source in Music Assistant**: **OpenSubsonic / Navidrome** (or **Jellyfin / Emby**), already added and synced. Brain and MA must point at the same library: the plugin matches tracks by the media server's `external_id`.
+- The Navidrome password is not needed by the plugin — streaming and covers stay with MA.
+
 ## 🚀 Installation
 
-1. Add a music source in Music Assistant (**OpenSubsonic / Navidrome**, **Jellyfin** or **Emby**) and let its library sync — the plugin resolves tracks by `external_id` from that source.
+1. Make sure the requirements above are met: Brain is running, and the music source is added and synced in MA.
 2. Open **Marketplace → Community** (or **Settings → Music providers → Add provider**) and choose **KumaFlow Brain**.
 3. Fill in the fields:
 
