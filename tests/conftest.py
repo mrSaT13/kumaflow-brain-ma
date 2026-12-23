@@ -39,6 +39,13 @@ def _install_ma_stubs() -> None:
         STRING = "string"
         SECURE_STRING = "secure_string"
 
+    class QueueOption(Enum):
+        PLAY = "play"
+        REPLACE = "replace"
+        NEXT = "next"
+        REPLACE_NEXT = "replace_next"
+        ADD = "add"
+
     @dataclass
     class ConfigEntry:
         key: str
@@ -80,6 +87,7 @@ def _install_ma_stubs() -> None:
             "ProviderFeature": ProviderFeature,
             "MediaType": MediaType,
             "ConfigEntryType": ConfigEntryType,
+            "QueueOption": QueueOption,
         },
         "music_assistant_models.config_entries": {
             "ConfigEntry": ConfigEntry,

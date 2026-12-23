@@ -80,6 +80,19 @@ class BrainClient:
     async def version(self) -> dict[str, Any]:
         return await self._request("GET", "/api/version")
 
+    async def scan_runs(self) -> list[dict[str, Any]]:
+        """Последние фоновые задачи (цепочки пачек уже свёрнуты мозгом)."""
+        data = await self._request("GET", "/api/scan/runs")
+        if isinstance(data, dict):
+            return data.get("runs") or []
+        return data or []
+
+    async def now_playing(self, user_id: str | None = None) -> dict[str, Any]:
+        params: dict[str, Any] = {}
+        if user_id:
+            params["user_id"] = user_id
+        return await self._request("GET", "/api/now-playing/", params=params)
+
     # --- рекомендации и поиск ---------------------------------------------
 
     async def wave_continue(self, user_id: str, *, count: int = 30,
@@ -124,12 +137,6 @@ class BrainClient:
     async def get_track(self, track_id: str) -> dict[str, Any]:
         """Нужен, чтобы достать external_id для результатов CLAP-поиска."""
         return await self._request("GET", f"/api/tracks/{track_id}")
-
-    async def now_playing(self, user_id: str | None = None) -> dict[str, Any]:
-        params: dict[str, Any] = {}
-        if user_id:
-            params["user_id"] = user_id
-        return await self._request("GET", "/api/now-playing/", params=params)
 
     async def push_events(self, user_id: str, events: list[dict[str, Any]]) -> dict[str, Any]:
         """Скробблинг: [{track_id|external_id, action, position_sec}]."""

@@ -30,7 +30,9 @@
 | 📻 | **«KumaFlow Daily»** и **«Открытия CLAP»** — строки рекомендаций в интерфейсе MA (`get_recommendations`) |
 | 🔍 | **Поиск по смыслу** — `search()` и `get_similar_tracks()` через CLAP-эмбеддинги с fallback на keyword |
 | 🖱 | **Контекстные действия** в меню трека/артиста: «Волна Brain по этому элементу» (`/api/wave/seed`) и «Похоже по смыслу (CLAP)» |
-| 🎙 | **Инструменты для ИИ/голоса** (MCP): `play_wave`, `search_clap`, `generate_daily` — работают через Assist Home Assistant и ИИ-ассистента MA |
+| 🎙 | **Инструменты для ИИ/голоса** (MCP): `play_wave`, `search_clap`, `generate_daily` — работают через Assist Home Assistant и ИИ-ассистента MA; `play_wave` и `generate_daily` **сами запускают очередь** на выбранном плеере через `player_queues.play_media` |
+| 📄 | **Страница провайдера в MA** — в главном меню «KumaFlow Brain»: версия мозга и таблица последних фаз задач с прогрессом |
+| 🧩 | **Несколько экземпляров** (`multi_instance`) — можно подключить несколько серверов Brain и выбирать их в меню/инструментах |
 | 📈 | **Скробблинг обратно в мозг** — `on_media_item_played` шлёт `play` / `complete` / `skip` в `/api/users/{id}/events`, замыкая обучение вкуса |
 | 🌐 | **RU и EN локализация** — `translations/ru.json` и `translations/en.json` |
 
@@ -95,13 +97,13 @@ graph LR
 
 | Инструмент | Аргументы | Что делает |
 |---|---|---|
-| `kumaflow_brain__play_wave` | `mood`, `activity`, `preset`, `count` | применяет пилюлю, получает очередь волны и возвращает `uris` треков MA |
+| `kumaflow_brain__play_wave` | `player` (спрашивает MA), `mood`, `activity`, `preset`, `count` | применяет пилюлю, получает очередь волны и **запускает её на выбранном плеере** (`play_media`, режим `PLAY`) |
 | `kumaflow_brain__search_clap` | `query`, `count` | CLAP-поиск по смыслу, возвращает `uris` |
-| `kumaflow_brain__generate_daily` | `count` | генерирует KumaFlow Daily, возвращает `uris` |
+| `kumaflow_brain__generate_daily` | `player` (спрашивает MA), `count` | генерирует KumaFlow Daily и **запускает на выбранном плеере** |
 
-Пример фразы: *«Включи спокойную волну»* → ассистент вызывает `play_wave {mood: "calm"}` → получает список `library://track/...` → MA ставит их в очередь плеера.
+Пример фразы: *«Включи спокойную волну на кухне»* → ассистент вызывает `play_wave {player: "kitchen", mood: "calm"}` → плагин получает очередь из Brain, маппит `external_id` → `library://track/...` и вызывает `player_queues.play_media(player_id, uris, option=PLAY)`. В ответе: `{ok, playing, count, uris}`.
 
-> Сейчас инструменты **возвращают URI очереди**, а не запускают воспроизведение напрямую — это осознанный первый шаг: так не надо угадывать целевой плеер и не ломать права доступа. Прямой запуск на `player_id` — в планах (см. ниже).
+> `player_id` проверяет сам сервер MA (и права пользователя) до вызова плагина; для `search_clap` плеер не нужен.
 
 ## 📖 Карта вызовов Brain
 
@@ -120,11 +122,8 @@ graph LR
 
 ## 🧱 Что пока не сделано
 
-- [ ] Прямой запуск очереди на выбранном `player_id` из MCP-инструмента (`play_media` / queue API).
-- [ ] Приватная страница плагина (`handle_page_request`) со статусом задач Brain.
-- [ ] Отправка «сейчас играет» из MA в `/api/wave/publish` для handoff между устройствами.
-- [ ] Поддержка нескольких Brain-инстансов (`multi_instance`).
-- [ ] Подача в Community Catalog и релиз `v0.1.0`.
+- [ ] Отправка «сейчас играет» из MA в `/api/wave/publish` для handoff между устройствами (нужно продумать формат слота `device/queue/current_track_id` и троттлинг).
+- [ ] Подача в Community Catalog: релиз `v0.1.0` уже опубликован, осталась заявка через [Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml) и ревью мейнтейнера.
 
 ## 🛠 Разработка
 

@@ -6,7 +6,7 @@
   "codeowners": ["@mrSaT13"],
   "provides": ["recommendations", "scrobble"],
   "requirements": [],
-  "multi_instance": false,
+  "multi_instance": true,
   "builtin": false,
   "documentation": "https://github.com/mrSaT13/kumaflow-brain-ma",
   "support_url": "https://github.com/mrSaT13/kumaflow-brain-ma/issues",
@@ -29,8 +29,9 @@
   "mcp_tools": [
     {
       "id": "play_wave",
-      "description": "Build a KumaFlow Brain wave queue for the given mood or activity and return its track URIs.",
+      "description": "Build a KumaFlow Brain wave queue for the given mood or activity and play it on the chosen player.",
       "scope": "queues.control",
+      "requires_player": true,
       "input_schema": {
         "type": "object",
         "properties": {
@@ -56,8 +57,9 @@
     },
     {
       "id": "generate_daily",
-      "description": "Generate the KumaFlow Brain daily playlist and return its track URIs.",
+      "description": "Generate the KumaFlow Brain daily playlist and play it on the chosen player.",
       "scope": "queues.control",
+      "requires_player": true,
       "input_schema": {
         "type": "object",
         "properties": {

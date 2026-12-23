@@ -53,9 +53,18 @@ class FakeMusic:
         return self.mapped.get(item_id)
 
 
+class FakePlayerQueues:
+    def __init__(self):
+        self.calls = []
+
+    async def play_media(self, queue_id, media, option=None):
+        self.calls.append((queue_id, media, option))
+
+
 class FakeMass:
     def __init__(self):
         self.music = FakeMusic()
+        self.player_queues = FakePlayerQueues()
 
 
 class FakeBrain:
@@ -104,10 +113,14 @@ def test_recommendation_descriptors():
 
 def test_mcp_play_wave_and_clap():
     p = _provider()
-    out = asyncio.run(p.handle_mcp_tool("play_wave", {"preset": "calm", "count": 10}, None))
+    out = asyncio.run(p.handle_mcp_tool("play_wave", {"preset": "calm", "count": 10}, "player-1"))
     assert out["ok"] is True
+    assert out["playing"] is True
     assert out["uris"] == ["library://track/opensubsonic/ext1"]
     assert ("wave_preset", "user-1", "calm") in p.brain.calls
+    assert p.mass.player_queues.calls == [
+        ("player-1", ["library://track/opensubsonic/ext1"], __import__("music_assistant_models.enums", fromlist=["QueueOption"]).QueueOption.PLAY)
+    ]
 
     out2 = asyncio.run(p.handle_mcp_tool("search_clap", {"query": "грустный инди"}, None))
     assert out2["ok"] is True
@@ -133,3 +146,26 @@ def test_scrobble_action():
     )
     asyncio.run(p.on_media_item_played(report))
     assert ("push_events", "user-1", [{"track_id": "ext1", "action": "complete", "position_sec": None}]) in p.brain.calls
+
+
+def test_page_status():
+    p = _provider()
+
+    async def runs():
+        return [{"phase": "clap_audio", "status": "running", "processed_items": 40, "total_items": 100}]
+
+    p.brain.scan_runs = runs
+
+    async def version():
+        return {"version": "0.5.10"}
+
+    p.brain.version = version
+    resp = asyncio.run(p.handle_page_request(None, "status"))
+    import json
+    payload = json.loads(resp.text)
+    assert payload["ok"] is True
+    assert payload["version"] == "0.5.10"
+    assert payload["runs"][0]["pct"] == 40.0
+    html = asyncio.run(p.handle_page_request(None, ""))
+    assert "KumaFlow Brain" in html.text
+

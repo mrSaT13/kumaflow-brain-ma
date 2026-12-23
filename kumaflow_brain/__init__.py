@@ -248,6 +248,17 @@ class KumaFlowBrainProvider(PluginProvider):
 
     # --- PluginProvider: MCP tools (HA Assist / ИИ-ассистент MA) ----------
 
+    async def _play_on_player(self, player_id: str | None, uris: list[str]) -> bool:
+        """Поставить очередь на выбранный плеер MA (play_media)."""
+        if not player_id or not uris:
+            return False
+        from music_assistant_models.enums import QueueOption
+
+        await self.mass.player_queues.play_media(
+            player_id, uris, option=QueueOption.PLAY
+        )
+        return True
+
     async def handle_mcp_tool(
         self, tool_id: str, arguments: dict[str, Any], player_id: str | None
     ) -> dict[str, Any]:
@@ -275,12 +286,18 @@ class KumaFlowBrainProvider(PluginProvider):
                 items = await self._queue(data)
             except BrainError as err:
                 return {"ok": False, "error": str(err)}
+            uris = [str(item.uri) for item in items]
+            try:
+                playing = await self._play_on_player(player_id, uris)
+            except Exception as err:  # noqa: BLE001
+                return {"ok": False, "error": f"Не удалось запустить на плеере: {err}"}
             return {
                 "ok": True,
+                "playing": playing,
                 "preset": preset,
                 "settings": settings,
                 "count": len(items),
-                "uris": [str(item.uri) for item in items],
+                "uris": uris,
             }
 
         if tool_id == "search_clap":
@@ -305,9 +322,49 @@ class KumaFlowBrainProvider(PluginProvider):
                 items = await self._queue(data)
             except BrainError as err:
                 return {"ok": False, "error": str(err)}
-            return {"ok": True, "count": len(items), "uris": [str(item.uri) for item in items]}
+            uris = [str(item.uri) for item in items]
+            try:
+                playing = await self._play_on_player(player_id, uris)
+            except Exception as err:  # noqa: BLE001
+                return {"ok": False, "error": f"Не удалось запустить на плеере: {err}"}
+            return {"ok": True, "playing": playing, "count": len(items), "uris": uris}
 
         return {"ok": False, "error": f"Неизвестный инструмент: {tool_id}"}
+
+    # --- PluginProvider: страница провайдера в MA ------------------------
+
+    async def handle_page_request(self, request: Any, path: str) -> Any:
+        """Мини-страница «KumaFlow Brain» в главном меню MA: задачи и статус."""
+        from aiohttp import web
+
+        if path == "status":
+            try:
+                version = await self.brain.version()
+                runs = await self.brain.scan_runs()
+            except BrainError as err:
+                return web.json_response({"ok": False, "error": str(err)})
+            rows = []
+            for run in runs[:20]:
+                if not isinstance(run, dict):
+                    continue
+                total = int(run.get("total_items") or 0)
+                done = int(run.get("processed_items") or 0)
+                pct = round(min(done, total) * 100.0 / total, 1) if total > 0 else None
+                rows.append({
+                    "phase": run.get("phase"),
+                    "status": run.get("status"),
+                    "done": done,
+                    "total": total,
+                    "pct": pct,
+                    "finished_at": run.get("finished_at"),
+                    "error": run.get("error"),
+                })
+            return web.json_response({
+                "ok": True,
+                "version": (version or {}).get("version"),
+                "runs": rows,
+            })
+        return web.Response(text=_PAGE_HTML, content_type="text/html")
 
     # --- PluginProvider: скробблинг обратно в Brain ----------------------
 
@@ -343,3 +400,40 @@ class KumaFlowBrainProvider(PluginProvider):
             await self.brain.push_events(self._user_id, [event])
         except BrainError as err:
             _LOGGER.debug("KumaFlow Brain scrobble failed: %s", err)
+
+_PAGE_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KumaFlow Brain</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#10254f;color:#e8f0f7;margin:0;padding:24px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{color:#9cc0d8;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;background:#16305e;border-radius:10px;overflow:hidden}
+th,td{padding:8px 12px;text-align:left;font-size:14px;border-bottom:1px solid #234072}
+th{color:#9cc0d8;font-weight:600}
+.bar{height:6px;background:#234072;border-radius:3px;min-width:80px}
+.bar>i{display:block;height:100%;background:#4fb3e8;border-radius:3px}
+.err{color:#ff9c9c}
+</style></head><body><main>
+<h1>KumaFlow Brain</h1>
+<p class="sub" id="ver">loading...</p>
+<table><thead><tr><th>Phase</th><th>Status</th><th>Progress</th><th>Finished</th></tr></thead>
+<tbody id="rows"><tr><td colspan="4">Loading...</td></tr></tbody></table>
+</main>
+<script>
+fetch('status').then(r => r.json()).then(d => {
+  if (!d.ok) { document.getElementById('ver').textContent = 'Error: ' + (d.error || 'unknown'); return; }
+  document.getElementById('ver').textContent = 'Brain version ' + (d.version || '?');
+  const tb = document.getElementById('rows');
+  tb.innerHTML = '';
+  for (const run of d.runs) {
+    const tr = document.createElement('tr');
+    const pct = run.pct === null || run.pct === undefined ? '&mdash;' : run.pct + '%';
+    const width = run.pct === null || run.pct === undefined ? 0 : run.pct;
+    tr.innerHTML = '<td>' + run.phase + '</td><td>' + run.status + (run.error ? ' <span class="err">' + String(run.error).slice(0, 60) + '</span>' : '') +
+      '</td><td><div class="bar"><i style="width:' + width + '%"></i></div>' + pct + '</td><td>' + (run.finished_at || '') + '</td>';
+    tb.appendChild(tr);
+  }
+});
+</script></body></html>"""

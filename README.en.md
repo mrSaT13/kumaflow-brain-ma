@@ -30,7 +30,9 @@ Music Assistant already indexes and streams your library via `opensubsonic`, `je
 | 📻 | **KumaFlow Daily** and **CLAP Discoveries** rows in MA's Recommendations |
 | 🔍 | **Semantic search** — `search()` and `get_similar_tracks()` via CLAP with keyword fallback |
 | 🖱 | **Menu actions** on a track/artist: "Start Brain wave from this item" and "Similar by meaning (CLAP)" |
-| 🎙 | **MCP tools for AI/voice assistants**: `play_wave`, `search_clap`, `generate_daily` (Home Assistant Assist & MA AI) |
+| 🎙 | **MCP tools for AI/voice assistants**: `play_wave`, `search_clap`, `generate_daily`; `play_wave` and `generate_daily` start playback on the selected player via `player_queues.play_media` |
+| 📄 | **Provider page in MA**: main-menu entry "KumaFlow Brain" with Brain version and recent job progress |
+| 🧩 | **Multiple instances** (`multi_instance`) to connect more than one Brain server |
 | 📈 | **Scrobbling back to Brain** — `on_media_item_played` sends `play` / `complete` / `skip` to `/api/users/{id}/events` |
 | 🌐 | **RU and EN localization** — `translations/ru.json`, `translations/en.json` |
 
@@ -79,11 +81,9 @@ Publish a GitHub Release `v0.1.0` (not a pre-release), then submit the repositor
 
 | Tool | Arguments | Result |
 |---|---|---|
-| `kumaflow_brain__play_wave` | `mood`, `activity`, `preset`, `count` | applies the pill, returns wave track `uris` |
+| `kumaflow_brain__play_wave` | `player` (asked by MA), `mood`, `activity`, `preset`, `count` | applies the pill, resolves the wave and plays it on the chosen player (`play_media`, `PLAY` mode) |
 | `kumaflow_brain__search_clap` | `query`, `count` | semantic search, returns `uris` |
-| `kumaflow_brain__generate_daily` | `count` | generates the daily playlist, returns `uris` |
-
-Tools currently **return queue URIs** rather than starting playback directly; direct `player_id` playback is on the roadmap.
+| `kumaflow_brain__generate_daily` | `player` (asked by MA), `count` | generates and plays KumaFlow Daily on the chosen player |
 
 ## 🛠 Development
 
