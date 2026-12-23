@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING, Any
 
 from music_assistant_models.config_entries import ConfigEntry, ConfigEntryType
 from music_assistant_models.enums import MediaType, ProviderFeature
+from music_assistant_models.errors import ProviderUnavailableError
 from music_assistant_models.media_items import RecommendationFolder, UniqueList
 
-from music_assistant.models.music_provider import PluginProvider
+from music_assistant.models.plugin import PluginProvider
 
 from .brain_client import BrainClient, BrainError
 
@@ -37,7 +38,6 @@ DEFAULT_LIBRARY_PROVIDER = "opensubsonic"
 SUPPORTED_FEATURES = {
     ProviderFeature.RECOMMENDATIONS,
     ProviderFeature.SIMILAR_TRACKS,
-    ProviderFeature.SEARCH,
     ProviderFeature.SCROBBLE,
 }
 
@@ -81,7 +81,7 @@ async def setup(
         await provider.brain.health()
     except BrainError as err:
         await provider.brain.close()
-        raise RuntimeError(f"KumaFlow Brain недоступен: {err}") from err
+        raise ProviderUnavailableError(f"KumaFlow Brain недоступен: {err}") from err
     return provider
 
 
@@ -90,12 +90,16 @@ class KumaFlowBrainProvider(PluginProvider):
 
     def __init__(self, mass, manifest, config, features) -> None:
         super().__init__(mass, manifest, config, features)
+        # get_setup_value читает значения мастера настройки (setup_data) и
+        # фолбечится на обычные config entries; self.config.get() в MA нет.
         self.brain = BrainClient(
-            url=str(config.get(CONF_URL) or ""),
-            token=str(config.get(CONF_TOKEN) or ""),
+            url=str(self.get_setup_value(CONF_URL) or ""),
+            token=str(self.get_setup_value(CONF_TOKEN) or ""),
         )
-        self._user_id = str(config.get(CONF_USER_ID) or "")
-        self._library_provider = str(config.get(CONF_LIBRARY_PROVIDER) or DEFAULT_LIBRARY_PROVIDER)
+        self._user_id = str(self.get_setup_value(CONF_USER_ID) or "")
+        self._library_provider = str(
+            self.get_setup_value(CONF_LIBRARY_PROVIDER) or DEFAULT_LIBRARY_PROVIDER
+        )
 
     async def get_config_entries(self) -> tuple[ConfigEntry, ...]:
         return _config_entries()
@@ -195,17 +199,6 @@ class KumaFlowBrainProvider(PluginProvider):
         except BrainError as err:
             _LOGGER.warning("KumaFlow Brain similar tracks failed: %s", err)
             return []
-
-    async def search(self, query: str, media_type: MediaType | None = None) -> UniqueList:
-        """CLAP-поиск по смыслу (fallback на keyword в Brain)."""
-        if media_type not in (None, MediaType.TRACK):
-            return UniqueList()
-        try:
-            data = await self.brain.search_by_text(query, top_k=25)
-            return await self._queue(data)
-        except BrainError as err:
-            _LOGGER.warning("KumaFlow Brain search failed: %s", err)
-            return UniqueList()
 
     # --- PluginProvider: menu actions ------------------------------------
 
@@ -369,32 +362,59 @@ class KumaFlowBrainProvider(PluginProvider):
     # --- PluginProvider: скробблинг обратно в Brain ----------------------
 
     async def on_media_item_played(self, report: Any) -> None:
-        """Отправить play/complete/skip в Brain для обучения вкуса."""
-        if not self._user_id:
+        """Отправить play/complete/skip в Brain для обучения вкуса.
+
+        Отчёт MA (`MediaItemPlaybackProgressReport`) приходит на каждом
+        обновлении прогресса, поэтому шлём «play» один раз на трек, а
+        терминальные «complete»/«skip» — тоже не дублируем.
+        """
+        if not self._user_id or getattr(self, "brain", None) is None:
             return
-        # MA может вызвать отчёт до loaded_in_mass — проверяем готовность
-        if getattr(self, "brain", None) is None:
+        uri = str(getattr(report, "uri", "") or "")
+        if not uri:
             return
-        item = getattr(report, "media_item", None) or getattr(report, "item", None)
+        try:
+            item = await self.mass.music.get_item_by_uri(uri)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("KumaFlow Brain: item lookup failed for %s: %s", uri, err)
+            return
         if item is None:
             return
         ext_id = None
         for mapping in getattr(item, "provider_mappings", set()) or ():
             if getattr(mapping, "provider_domain", None) == self._library_provider:
                 ext_id = getattr(mapping, "item_id", None)
-                break
+                if ext_id:
+                    break
         if not ext_id:
             return
-        action = "play"
-        if bool(getattr(report, "is_completed", False)):
+        seconds = getattr(report, "seconds_played", None)
+        try:
+            seconds = int(seconds) if seconds is not None else None
+        except (TypeError, ValueError):
+            seconds = None
+        fully_played = bool(getattr(report, "fully_played", False))
+        is_playing = bool(getattr(report, "is_playing", False))
+
+        if uri != getattr(self, "_last_report_uri", None):
+            self._last_report_uri = uri
+            self._last_report_action: str | None = None
+
+        action: str | None = None
+        if fully_played:
             action = "complete"
-        elif bool(getattr(report, "is_playing", False)) is False:
-            position = getattr(report, "position", None)
-            action = "skip" if position is not None and position < 30 else "complete"
+        elif not is_playing and seconds is not None and seconds < 30:
+            action = "skip"
+        elif is_playing and getattr(self, "_last_report_action", None) is None:
+            action = "play"
+
+        if action is None or action == getattr(self, "_last_report_action", None):
+            return
+        self._last_report_action = action
         event = {
             "track_id": str(ext_id),
             "action": action,
-            "position_sec": getattr(report, "position", None),
+            "position_sec": seconds,
         }
         try:
             await self.brain.push_events(self._user_id, [event])

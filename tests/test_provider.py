@@ -52,6 +52,12 @@ class FakeMusic:
     async def get_library_item_by_prov_id(self, media_type, item_id, provider):
         return self.mapped.get(item_id)
 
+    async def get_item_by_uri(self, uri):
+        for item in self.mapped.values():
+            if item.uri == uri:
+                return item
+        return None
+
 
 class FakePlayerQueues:
     def __init__(self):
@@ -136,16 +142,32 @@ def test_scrobble_action():
         item_id: str
 
     p = _provider()
-    report = types.SimpleNamespace(
-        media_item=types.SimpleNamespace(
-            provider_mappings={Mapping("opensubsonic", "ext1")}
-        ),
-        is_completed=True,
-        is_playing=False,
-        position=None,
+    item = types.SimpleNamespace(
+        uri="library://track/opensubsonic/ext1",
+        provider_mappings={Mapping("opensubsonic", "ext1")},
     )
-    asyncio.run(p.on_media_item_played(report))
-    assert ("push_events", "user-1", [{"track_id": "ext1", "action": "complete", "position_sec": None}]) in p.brain.calls
+    p.mass.music.mapped["ext1"] = item
+
+    # прогресс-репорт в начале воспроизведения -> один play
+    play = types.SimpleNamespace(uri=item.uri, is_playing=True, fully_played=False, seconds_played=5)
+    asyncio.run(p.on_media_item_played(play))
+    asyncio.run(p.on_media_item_played(play))
+    plays = [c for c in p.brain.calls if c[0] == "push_events"]
+    assert plays == [("push_events", "user-1", [{"track_id": "ext1", "action": "play", "position_sec": 5}])]
+
+    # тот же трек дослушан -> один complete
+    done = types.SimpleNamespace(uri=item.uri, is_playing=False, fully_played=True, seconds_played=210)
+    asyncio.run(p.on_media_item_played(done))
+    asyncio.run(p.on_media_item_played(done))
+    plays = [c for c in p.brain.calls if c[0] == "push_events"]
+    assert plays[-1] == ("push_events", "user-1", [{"track_id": "ext1", "action": "complete", "position_sec": 210}])
+    assert len(plays) == 2
+
+    # новый трек скипнут на 12 секунде -> skip
+    skip = types.SimpleNamespace(uri=item.uri, is_playing=False, fully_played=False, seconds_played=12)
+    asyncio.run(p.on_media_item_played(skip))
+    plays = [c for c in p.brain.calls if c[0] == "push_events"]
+    assert plays[-1] == ("push_events", "user-1", [{"track_id": "ext1", "action": "skip", "position_sec": 12}])
 
 
 def test_page_status():

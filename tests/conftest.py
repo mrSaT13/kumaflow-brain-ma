@@ -81,6 +81,9 @@ def _install_ma_stubs() -> None:
             self.features = features
             self.instance_id = "kumaflow_brain"
 
+        def get_setup_value(self, key, default=None):
+            return (self.config or {}).get(key, default)
+
     mods = {
         "music_assistant_models": {},
         "music_assistant_models.enums": {
@@ -99,7 +102,10 @@ def _install_ma_stubs() -> None:
         },
         "music_assistant": {},
         "music_assistant.models": {},
-        "music_assistant.models.music_provider": {"PluginProvider": PluginProvider},
+        "music_assistant.models.plugin": {"PluginProvider": PluginProvider},
+        "music_assistant_models.errors": {
+            "ProviderUnavailableError": type("ProviderUnavailableError", (Exception,), {}),
+        },
     }
     for name, attrs in mods.items():
         m = types.ModuleType(name)
