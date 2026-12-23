@@ -1,0 +1,74 @@
+{
+  "type": "plugin",
+  "domain": "kumaflow_brain",
+  "name": "KumaFlow Brain",
+  "description": "My Wave, CLAP semantic search, daily playlists and scrobbling from KumaFlow Brain",
+  "codeowners": ["@mrSaT13"],
+  "provides": ["recommendations", "scrobble"],
+  "requirements": [],
+  "multi_instance": false,
+  "builtin": false,
+  "documentation": "https://github.com/mrSaT13/kumaflow-brain-ma",
+  "support_url": "https://github.com/mrSaT13/kumaflow-brain-ma/issues",
+  "menu_actions": [
+    {
+      "id": "brain_wave",
+      "label": "Start Brain wave from this item",
+      "media_types": ["track", "artist"],
+      "scope": "library.read",
+      "icon": "mdi-waves"
+    },
+    {
+      "id": "brain_similar",
+      "label": "Similar by meaning (CLAP)",
+      "media_types": ["track"],
+      "scope": "library.read",
+      "icon": "mdi-brain"
+    }
+  ],
+  "mcp_tools": [
+    {
+      "id": "play_wave",
+      "description": "Build a KumaFlow Brain wave queue for the given mood or activity and return its track URIs.",
+      "scope": "queues.control",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "mood": {"type": "string", "description": "Mood pill: calm, energetic, happy, sad, aggressive, dark, chill, relaxed.", "default": ""},
+          "activity": {"type": "string", "description": "Activity pill: workout, commute, work, study, party, rest, sleep, walk, wakeup.", "default": ""},
+          "preset": {"type": "string", "description": "Stored preset name to apply before generating the wave.", "default": ""},
+          "count": {"type": "integer", "description": "Number of tracks to request.", "default": 20}
+        }
+      }
+    },
+    {
+      "id": "search_clap",
+      "description": "Search the music library by meaning with KumaFlow Brain CLAP and return matching track URIs.",
+      "scope": "library.read",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string", "description": "Natural language description, e.g. melancholic indie for a rainy evening."},
+          "count": {"type": "integer", "description": "Number of results.", "default": 15}
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "id": "generate_daily",
+      "description": "Generate the KumaFlow Brain daily playlist and return its track URIs.",
+      "scope": "queues.control",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "count": {"type": "integer", "description": "Number of tracks.", "default": 30}
+        }
+      }
+    }
+  ],
+  "page": {
+    "label": "KumaFlow Brain",
+    "scope": "library.read",
+    "icon": "mdi-brain"
+  }
+}

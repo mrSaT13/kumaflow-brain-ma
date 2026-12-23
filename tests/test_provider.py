@@ -1,0 +1,135 @@
+"""Тесты манифеста и логики провайдера на заглушках Music Assistant."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import types
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+PKG = ROOT / "kumaflow_brain"
+
+
+from kumaflow_brain import (  # noqa: E402
+    CONF_LIBRARY_PROVIDER,
+    CONF_TOKEN,
+    CONF_URL,
+    CONF_USER_ID,
+    KumaFlowBrainProvider,
+    RECOMMENDATION_ROWS,
+)
+
+
+def test_manifest_rules():
+    man = json.loads((PKG / "manifest.json").read_text(encoding="utf-8"))
+    assert man["type"] == "plugin"
+    assert man["domain"] == "kumaflow_brain"
+    assert man["provides"] == ["recommendations", "scrobble"]
+    assert len(man["mcp_tools"]) <= 10
+    assert len(man["menu_actions"]) <= 10
+    for a in man["menu_actions"]:
+        assert len(a["label"]) <= 40
+        assert a["icon"].startswith("mdi-")
+    for t in man["mcp_tools"]:
+        assert len(t["description"]) <= 300
+        assert t["scope"] in ("library.read", "queues.control", "library.write")
+    icon = PKG / "icon.svg"
+    assert icon.stat().st_size <= 5120
+    assert "<svg" in icon.read_text(encoding="utf-8")
+    for lang in ("en", "ru"):
+        strings = json.loads((PKG / "translations" / f"{lang}.json").read_text(encoding="utf-8"))
+        assert set(strings["menu_actions"]) == {a["id"] for a in man["menu_actions"]}
+
+
+class FakeMusic:
+    def __init__(self):
+        self.mapped = {"ext1": types.SimpleNamespace(item_id="ext1", provider="opensubsonic", name="Track 1", uri="library://track/opensubsonic/ext1")}
+
+    async def get_library_item_by_prov_id(self, media_type, item_id, provider):
+        return self.mapped.get(item_id)
+
+
+class FakeMass:
+    def __init__(self):
+        self.music = FakeMusic()
+
+
+class FakeBrain:
+    def __init__(self):
+        self.calls = []
+
+    async def wave_preset(self, user_id, preset):
+        self.calls.append(("wave_preset", user_id, preset))
+        return {"ok": True}
+
+    async def wave_continue(self, user_id, *, count=20, settings=None):
+        self.calls.append(("wave_continue", user_id, count, settings))
+        return {"tracks": [{"external_id": "ext1", "title": "Track 1"}]}
+
+    async def search_by_text(self, q, *, top_k=20):
+        self.calls.append(("search_by_text", q, top_k))
+        return {"items": [{"track_id": "uuid-1", "title": "Track 1"}], "mode": "keyword"}
+
+    async def get_track(self, track_id):
+        self.calls.append(("get_track", track_id))
+        return {"external_id": "ext1"}
+
+    async def push_events(self, user_id, events):
+        self.calls.append(("push_events", user_id, events))
+        return {"ok": True}
+
+
+def _provider():
+    cfg = {
+        CONF_URL: "http://brain:8000",
+        CONF_TOKEN: "tok",
+        CONF_USER_ID: "user-1",
+        CONF_LIBRARY_PROVIDER: "opensubsonic",
+    }
+    p = KumaFlowBrainProvider(FakeMass(), None, cfg, set())
+    p.brain = FakeBrain()
+    return p
+
+
+def test_recommendation_descriptors():
+    p = _provider()
+    rows = asyncio.run(p.get_recommendations())
+    assert [r.item_id for r in rows] == [r[0] for r in RECOMMENDATION_ROWS]
+    assert all(not r.enabled_by_default for r in rows)
+
+
+def test_mcp_play_wave_and_clap():
+    p = _provider()
+    out = asyncio.run(p.handle_mcp_tool("play_wave", {"preset": "calm", "count": 10}, None))
+    assert out["ok"] is True
+    assert out["uris"] == ["library://track/opensubsonic/ext1"]
+    assert ("wave_preset", "user-1", "calm") in p.brain.calls
+
+    out2 = asyncio.run(p.handle_mcp_tool("search_clap", {"query": "грустный инди"}, None))
+    assert out2["ok"] is True
+    assert out2["mode"] == "keyword"
+    assert ("get_track", "uuid-1") in p.brain.calls
+    assert out2["uris"] == ["library://track/opensubsonic/ext1"]
+
+
+def test_scrobble_action():
+    @dataclass(frozen=True)
+    class Mapping:
+        provider_domain: str
+        item_id: str
+
+    p = _provider()
+    report = types.SimpleNamespace(
+        media_item=types.SimpleNamespace(
+            provider_mappings={Mapping("opensubsonic", "ext1")}
+        ),
+        is_completed=True,
+        is_playing=False,
+        position=None,
+    )
+    asyncio.run(p.on_media_item_played(report))
+    assert ("push_events", "user-1", [{"track_id": "ext1", "action": "complete", "position_sec": None}]) in p.brain.calls

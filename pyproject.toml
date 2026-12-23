@@ -1,0 +1,10 @@
+[project]
+name = "kumaflow-brain-ma"
+version = "0.1.0"
+description = "Music Assistant community plugin provider for KumaFlow Brain"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

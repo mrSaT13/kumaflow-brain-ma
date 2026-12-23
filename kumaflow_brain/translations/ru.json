@@ -1,0 +1,23 @@
+{
+  "title": "KumaFlow Brain",
+  "description": "Моя волна, CLAP-поиск по смыслу, ежедневные плейлисты и скробблинг из KumaFlow Brain",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Подключить KumaFlow Brain",
+        "description": "Укажи адрес мозга и API-токен. Домен провайдера каталога должен совпадать с тем, что индексирует твою библиотеку Navidrome/Jellyfin."
+      }
+    }
+  },
+  "menu_actions": {
+    "brain_wave": { "label": "Волна Brain по этому элементу" },
+    "brain_similar": { "label": "Похоже по смыслу (CLAP)" }
+  },
+  "config_actions": {},
+  "config_entries": {
+    "url": { "label": "Адрес KumaFlow Brain" },
+    "token": { "label": "API-токен мозга" },
+    "user_id": { "label": "ID пользователя Brain" },
+    "library_provider": { "label": "Домен провайдера каталога" }
+  }
+}

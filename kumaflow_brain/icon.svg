@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="KumaFlow Brain">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e6fa8"/>
+      <stop offset="1" stop-color="#10254f"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="60" fill="url(#bg)" stroke="#d8e3ee" stroke-width="3"/>
+  <path d="M14 58v16a8 8 0 0 0 8 8h6V50h-6a8 8 0 0 0-8 8zM114 58v16a8 8 0 0 1-8 8h-6V50h6a8 8 0 0 1 8 8z" fill="#cfdae6"/>
+  <path d="M24 52c0-26 18-36 40-36s40 10 40 36" fill="none" stroke="#cfdae6" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="48" cy="40" r="6" fill="#fff"/>
+  <circle cx="80" cy="40" r="6" fill="#fff"/>
+  <path d="M38 68c0-17 11-26 26-26s26 9 26 26c0 8-5 15-12 19-6 4-14 5-21 2l-14 8 3-13c-5-4-8-10-8-16z" fill="#fff"/>
+  <circle cx="55" cy="62" r="2.6" fill="#10254f"/>
+  <circle cx="73" cy="62" r="2.6" fill="#10254f"/>
+  <path d="M61 71c2 2 4 2 6 0" fill="none" stroke="#10254f" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M36 94c14 10 34 12 52 2" fill="none" stroke="#9bd2f5" stroke-width="4" stroke-linecap="round"/>
+  <path d="M42 104c12 7 28 8 42 1" fill="none" stroke="#9bd2f5" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+</svg>

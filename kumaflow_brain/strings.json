@@ -1,0 +1,23 @@
+{
+  "title": "KumaFlow Brain",
+  "description": "My Wave, CLAP semantic search, daily playlists and scrobbling from KumaFlow Brain",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect KumaFlow Brain",
+        "description": "Enter the address of your Brain server and an API token. Keep the Music provider domain the same as the one that indexes your Navidrome/Jellyfin library."
+      }
+    }
+  },
+  "menu_actions": {
+    "brain_wave": { "label": "Start Brain wave from this item" },
+    "brain_similar": { "label": "Similar by meaning (CLAP)" }
+  },
+  "config_actions": {},
+  "config_entries": {
+    "url": { "label": "KumaFlow Brain URL" },
+    "token": { "label": "Brain API token" },
+    "user_id": { "label": "Brain user ID" },
+    "library_provider": { "label": "Music provider domain" }
+  }
+}
