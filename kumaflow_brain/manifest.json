@@ -4,10 +4,11 @@
   "name": "KumaFlow Brain",
   "description": "My Wave, CLAP semantic search, daily playlists and scrobbling from KumaFlow Brain",
   "codeowners": ["@mrSaT13"],
-  "provides": ["recommendations", "scrobble"],
+  "provides": ["recommendations", "scrobble", "assistant"],
   "requirements": [],
   "multi_instance": true,
   "builtin": false,
+  "has_setup_flow": true,
   "documentation": "https://github.com/mrSaT13/kumaflow-brain-ma",
   "support_url": "https://github.com/mrSaT13/kumaflow-brain-ma/issues",
   "menu_actions": [

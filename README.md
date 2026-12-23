@@ -56,34 +56,18 @@ graph LR
 
 ## 🚀 Установка
 
-### Вариант A — тестовый сервер Music Assistant (быстрее всего)
-
-Не требует публикации репозитория и одобрения в каталоге. Подойдёт, чтобы проверить плагин на своём Brain:
-
-1. В Home Assistant установи аддон **Music Assistant DEV SERVER** (`https://github.com/music-assistant/home-assistant-addon`) либо запусти Docker:
-   ```bash
-   docker run --rm --network host -v ma-dev-data:/data \
-     -e PROVIDER_REPO=mrSaT13/kumaflow-brain-ma@main \
-     ghcr.io/music-assistant/server:dev
-   ```
-2. Открой `http://<хост>:8095`, создай пользователя.
-3. **Settings → Music providers → Add provider → KumaFlow Brain** (бейдж `Community`).
-4. Заполни поля:
+1. В Music Assistant уже должен быть добавлен источник музыки (**OpenSubsonic / Navidrome**, **Jellyfin** или **Emby**) и синхронизирована библиотека — плагин находит треки по `external_id` из этого источника.
+2. Открой **Marketplace → Community** (или **Settings → Music providers → Add provider**) и выбери **KumaFlow Brain**.
+3. Заполни поля:
 
 | Поле | Пример | Пояснение |
 |---|---|---|
 | KumaFlow Brain URL | `http://<brain-host>:8000` | из контейнера MA `localhost` — это сам контейнер, нужен LAN-IP |
 | Brain API token | `BRAIN_API_TOKEN` | или токен со скоупом `wave` из Настройки → API-токены Brain |
 | Brain user ID | UUID из `/api/users/` | нужен для волны и скробблинга |
-| Music provider domain | `opensubsonic` | домен провайдера MA, который индексирует ту же библиотеку |
+| Music provider domain | `opensubsonic` | домен провайдера MA с той же библиотекой |
 
-> Сначала добавь в MA обычный **OpenSubsonic Media Server Library** (Navidrome) и дождись синхронизации — иначе маппинг `external_id` не найдёт треки.
-
-### Вариант B — Community Catalog (после публикации релиза)
-
-1. Опубликовать GitHub Release `v0.1.0` (не pre-release).
-2. Подать заявку в [music-assistant/community-catalog](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml) с адресом этого репозитория.
-3. После одобрения плагин появится в **Marketplace → Community** и будет обновляться по новым релизам.
+> Укажи тот же домен провайдера, который индексирует библиотеку (`opensubsonic`, `jellyfin`, `emby`), иначе маппинг `external_id` не найдёт треки.
 
 ## ✨ Как пользоваться
 
@@ -120,10 +104,10 @@ graph LR
 | `get_track()` | `GET /api/tracks/{track_id}` (добирает `external_id` для CLAP-поиска) |
 | `push_events()` | `POST /api/users/{user_id}/events` |
 
-## 🧱 Что пока не сделано
+## ⚠️ Ограничения
 
-- [ ] Отправка «сейчас играет» из MA в `/api/wave/publish` для handoff между устройствами (нужно продумать формат слота `device/queue/current_track_id` и троттлинг).
-- [ ] Подача в Community Catalog: релиз `v0.1.0` уже опубликован, осталась заявка через [Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml) и ревью мейнтейнера.
+- Перенос очереди между устройствами (handoff) через `/api/wave/publish` пока не поддерживается: MA играет очередь сам, а Brain получает только события прослушивания.
+- Плагин работает с уже настроенным медиасервером в Music Assistant: каталог, обложки и стриминг остаются его задачей.
 
 ## 🛠 Разработка
 

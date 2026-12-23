@@ -11,8 +11,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from music_assistant_models.config_entries import ConfigEntry, ConfigEntryType
-from music_assistant_models.enums import MediaType, ProviderFeature
+from music_assistant_models.config_entries import ConfigEntry
+from music_assistant_models.enums import ConfigEntryType, MediaType, ProviderFeature
 from music_assistant_models.errors import ProviderUnavailableError
 from music_assistant_models.media_items import RecommendationFolder, UniqueList
 
@@ -21,11 +21,10 @@ from music_assistant.models.plugin import PluginProvider
 from .brain_client import BrainClient, BrainError
 
 if TYPE_CHECKING:
-    from music_assistant_models.config_entries import ConfigActionResult
+    from music_assistant_models.config_entries import ConfigActionResult, ProviderConfig
     from music_assistant_models.provider import ProviderManifest
     from music_assistant.mass import MusicAssistant
     from music_assistant.models import ProviderInstanceType
-    from music_assistant.models.config_entries import ProviderConfig
 
 _LOGGER = logging.getLogger(__name__)
 

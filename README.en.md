@@ -52,17 +52,9 @@ Brain stores `external_id` (the track id in Navidrome/Jellyfin). The plugin reso
 
 ## 🚀 Installation
 
-### Option A — Music Assistant DEV SERVER (fastest)
-
-```bash
-docker run --rm --network host -v ma-dev-data:/data \
-  -e PROVIDER_REPO=mrSaT13/kumaflow-brain-ma@main \
-  ghcr.io/music-assistant/server:dev
-```
-
-Or install the **Music Assistant DEV SERVER** add-on in Home Assistant and set *Provider repository* to `mrSaT13/kumaflow-brain-ma@main`.
-
-Open `http://<host>:8095`, then **Settings → Music providers → Add provider → KumaFlow Brain**:
+1. Add a music source in Music Assistant (**OpenSubsonic / Navidrome**, **Jellyfin** or **Emby**) and let its library sync — the plugin resolves tracks by `external_id` from that source.
+2. Open **Marketplace → Community** (or **Settings → Music providers → Add provider**) and choose **KumaFlow Brain**.
+3. Fill in the fields:
 
 | Field | Example | Notes |
 |---|---|---|
@@ -71,11 +63,7 @@ Open `http://<host>:8095`, then **Settings → Music providers → Add provider 
 | Brain user ID | UUID from `/api/users/` | needed for wave and scrobbling |
 | Music provider domain | `opensubsonic` | domain of the MA music provider indexing the same library |
 
-Add the **OpenSubsonic Media Server Library** provider in MA first so `external_id` mapping can resolve tracks.
-
-### Option B — Community Catalog (after release)
-
-Publish a GitHub Release `v0.1.0` (not a pre-release), then submit the repository via [Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml).
+> Use the provider domain that indexes your library (`opensubsonic`, `jellyfin`, `emby`), otherwise `external_id` mapping cannot resolve tracks.
 
 ## 🎙 Voice & AI tools
 
