@@ -11,6 +11,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue?logo=python)](kumaflow_brain/)
 [![Music Assistant](https://img.shields.io/badge/Music%20Assistant-plugin-41BDF5.svg)](https://music-assistant.io)
+[![Stage: beta](https://img.shields.io/badge/stage-beta-yellow.svg)](#)
 
 [🚀 Установка](#-установка) · [✨ Что даёт](#-что-даёт) · [🏗 Архитектура](#-архитектура) · [🎙 Голос](#-голосовые-команды-и-ии) · [📖 API](#-карта-вызовов-brain) · [🛠 Разработка](#-разработка)
 

@@ -28,6 +28,7 @@ def test_manifest_rules():
     man = json.loads((PKG / "manifest.json").read_text(encoding="utf-8"))
     assert man["type"] == "plugin"
     assert man["domain"] == "kumaflow_brain"
+    assert man["stage"] == "beta"
     assert set(man["provides"]) == {"recommendations", "scrobble", "assistant"}
     assert man.get("has_setup_flow") is True
     assert man.get("multi_instance") is True

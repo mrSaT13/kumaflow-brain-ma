@@ -1,6 +1,7 @@
 {
   "type": "plugin",
   "domain": "kumaflow_brain",
+  "stage": "beta",
   "name": "KumaFlow Brain",
   "description": "My Wave, CLAP semantic search, daily playlists and scrobbling from KumaFlow Brain",
   "codeowners": ["@mrSaT13"],
